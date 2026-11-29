@@ -1,0 +1,79 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #1f2933; background: #f6f7f9; }
+.hidden { display: none !important; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; background: #1f3a5f; color: #fff; position: sticky; top: 0; z-index: 10; }
+.brand { font-weight: 600; font-size: 18px; }
+.brand .sub { font-weight: 400; font-size: 13px; opacity: .75; margin-left: 8px; }
+nav a { color: #dbe6f3; text-decoration: none; margin-left: 18px; font-size: 15px; }
+nav a.active { color: #fff; border-bottom: 2px solid #ffd166; padding-bottom: 2px; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 80px; }
+body.pdf-open main { margin-right: 46vw; margin-left: 24px; }
+h1 { font-size: 22px; margin: 8px 0 12px; }
+.hint { color: #52606d; }
+.muted { color: #7b8794; font-size: 14px; }
+.row { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+button { font: inherit; border-radius: 6px; padding: 7px 16px; border: 1px solid #9aa5b1; background: #fff; cursor: pointer; }
+button.primary { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
+button.primary:disabled { background: #a0b4c8; border-color: #a0b4c8; cursor: not-allowed; }
+button.small { padding: 3px 10px; font-size: 13px; }
+button.on-adopt { background: #e3f6e8; border-color: #38a169; color: #276749; }
+button.on-doubt { background: #fdecea; border-color: #e53e3e; color: #9b2c2c; }
+.link { color: #2b6cb0; cursor: pointer; text-decoration: underline; }
+.dropzone { border: 2px dashed #9aa5b1; border-radius: 10px; padding: 36px; text-align: center; background: #fff; }
+.dropzone.drag { border-color: #2b6cb0; background: #ebf4ff; }
+.msg { margin: 8px 0; white-space: pre-line; }
+.msg.error { color: #c53030; }
+.msg.ok { color: #2f855a; }
+.table { width: 100%; border-collapse: collapse; background: #fff; margin: 12px 0; font-size: 14px; }
+.table th, .table td { border: 1px solid #e4e7eb; padding: 8px 10px; text-align: left; vertical-align: top; }
+.table th { background: #f0f4f8; }
+.ok-text { color: #2f855a; }
+.bad-text { color: #c53030; }
+.estimate { background: #fffbea; border: 1px solid #f0d58c; border-radius: 6px; padding: 10px 14px; font-size: 14px; margin: 12px 0; }
+.progress { position: relative; height: 24px; background: #e4e7eb; border-radius: 12px; overflow: hidden; margin: 10px 0; }
+.progress .bar { height: 100%; width: 0; background: #48bb78; transition: width .4s; }
+.progress span { position: absolute; inset: 0; text-align: center; line-height: 24px; font-size: 13px; font-weight: 600; }
+.st-done { color: #2f855a; } .st-failed { color: #c53030; } .st-extracting, .st-parsing { color: #2b6cb0; } .st-unparseable { color: #b7791f; }
+.results-head { display: flex; justify-content: space-between; align-items: center; }
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid #d9e2ec; margin-top: 8px; }
+.tab { border: none; border-radius: 6px 6px 0 0; background: transparent; padding: 8px 20px; font-size: 15px; }
+.tab.active { background: #2b6cb0; color: #fff; }
+.tabpane { padding: 14px 0; }
+.card { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+.card h3 { margin: 0 0 8px; font-size: 16px; }
+.card .kv { margin: 4px 0; font-size: 14px; }
+.card .kv b { color: #334e68; }
+.card .marks { margin-top: 10px; display: flex; gap: 8px; }
+.tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #e6f0ff; color: #2b6cb0; margin-right: 6px; }
+.notice { background: #fff5f5; border: 1px solid #feb2b2; color: #9b2c2c; border-radius: 6px; padding: 12px 14px; margin: 10px 0; }
+.ev { display: block; text-align: left; width: 100%; border: 1px solid #e4e7eb; background: #fafbfc; border-radius: 6px; padding: 6px 10px; margin: 6px 0; font-size: 13px; line-height: 1.6; }
+.ev:hover { background: #ebf4ff; border-color: #90cdf4; }
+.ev .q { color: #1f2933; }
+.ev .zh { color: #52606d; display: block; }
+.ev .src { color: #7b8794; display: block; }
+.gap-legend { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 10px 16px; font-size: 14px; }
+.gap-legend dt { font-weight: 600; margin-top: 6px; }
+.gap-legend dd { margin: 2px 0 0 0; color: #52606d; }
+.gap-group h2 { font-size: 17px; margin: 18px 0 4px; }
+.gap-group .plain { color: #52606d; font-size: 13px; margin-bottom: 6px; }
+.related-gap { border-left: 3px solid #90cdf4; padding-left: 10px; margin: 8px 0; }
+.evtable td { min-width: 150px; }
+.evtable .cell-sum { font-size: 13px; margin-bottom: 2px; }
+.theme-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
+.theme-row .name { width: 180px; text-align: right; font-size: 14px; }
+.theme-row .barwrap { flex: 1; background: #edf2f7; border-radius: 4px; }
+.theme-row .tbar { background: #4299e1; height: 22px; border-radius: 4px; color: #fff; font-size: 12px; line-height: 22px; padding-left: 8px; white-space: nowrap; }
+.theme-row.active .tbar { background: #2b6cb0; }
+.theme-docs { background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 10px 16px; margin-top: 10px; }
+.form label { display: block; margin: 12px 0; max-width: 560px; }
+.form input, .form select { display: block; width: 100%; margin-top: 4px; padding: 7px 10px; font: inherit; border: 1px solid #9aa5b1; border-radius: 6px; }
+.pdf-panel { position: fixed; top: 52px; right: 0; bottom: 0; width: 45vw; background: #525659; z-index: 20; display: flex; flex-direction: column; box-shadow: -2px 0 8px rgba(0,0,0,.2); }
+.pdf-head { background: #fff; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+.pdf-title { font-weight: 600; font-size: 14px; }
+.pdf-nav { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; }
+.pdf-quote { font-size: 12px; color: #52606d; margin-top: 6px; max-height: 60px; overflow: auto; }
+.pdf-quote.warn { color: #c53030; }
+.pdf-scroll { flex: 1; overflow: auto; padding: 12px; }
+.pdf-page-box { position: relative; margin: 0 auto; background: #fff; --scale-round-x: 1px; --scale-round-y: 1px; }
+.pdf-page-box canvas { display: block; }
+.textLayer mark.ev-hl { background: rgba(255, 196, 0, .55); color: transparent; border-radius: 2px; padding: 0; }
