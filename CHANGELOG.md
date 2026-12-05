@@ -12,7 +12,9 @@
 AI使用报告.md    v0.1    2026-11-29    —（新建，无上一版）
 03-竞品分析报告.md    v0.1    2026-11-29    —（新建，无上一版）
 04-PRD.md    v0.3    2026-11-29    versions/04-PRD_v0.2_1129.md
-CHANGELOG.md    v0.15    2026-11-29    versions/CHANGELOG_v0.14_1129.md
+05-原型/prototype.html    v0.2    2026-12-05    versions/prototype_v0.1_1205.html
+05-原型/问题记录表.md    v0.3    2026-12-05    versions/问题记录表_v0.1_1205.md（实为外部改写后的 v0.2）
+CHANGELOG.md    v0.16    2026-12-05    versions/CHANGELOG_v0.14_1205.md
 变更记录格式
 v<号> — YYYY-MM-DD HH:MM
 变更文件：
@@ -194,3 +196,9 @@ v0.3（04-PRD.md）、v0.4（06-开发计划.md）、v0.15（CHANGELOG.md）— 
 变更原因：用户「给出你的推荐 按照你的建议来就行 尽快开发出来」
 对应 dialog.md 记录：[2026-11-29 15:48] v0.3 | 需求与范围确认
 回滚方法：从 versions/ 复制 04-PRD_v0.2_1129.md、06-开发计划_v0.3_1129.md、CHANGELOG_v0.14_1129.md 回项目根，去掉版本与日期后缀
+
+v0.2（05-原型/prototype.html）、v0.3（05-原型/问题记录表.md）— 2026-12-05 11:34
+变更文件：prototype.html（zip 只读目录并列出真实文件名，60 篇上限，分批显示；按用户选 B，保留顶部 showcase 链接）；问题记录表.md（追加 05-04）
+变更原因：用户试用反馈「目前只支持解析 10 篇 pdf」
+对应 dialog.md 记录：[2026-12-05 11:34] — | 方案选型 | 用户选择
+回滚方法：从 versions/ 复制 prototype_v0.1_1205.html、问题记录表_v0.1_1205.md 回 05-原型/，去掉版本与日期后缀

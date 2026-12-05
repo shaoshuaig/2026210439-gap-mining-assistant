@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 缺口挖掘助手 · 交互原型 v0.1</title>
+<title>AI 缺口挖掘助手 · 交互原型 v0.2</title>
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --ink:#1f2328; --muted:#646b75; --line:#dde1e6;
@@ -96,7 +96,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="logo">AI 缺口挖掘助手<small>交互原型 v0.1</small></div>
+    <div class="logo">AI 缺口挖掘助手<small>交互原型 v0.2</small></div>
     <nav id="nav">
       <button data-go="upload" class="on">① 上传</button>
       <button data-go="process">② 处理</button>
@@ -393,36 +393,85 @@ function renderFiles(){
       let st;
       if (f.kind === "pdf") st = f.paper ? '<span class="tag t-ok">可解析（示例）</span>' : '<span class="tag t-info">已选择</span> <span class="muted" style="font-size:12px">原型不解析正文</span>';
       else if (f.kind === "zip") st = '<span class="tag t-info">zip</span> <span class="muted" style="font-size:12px">（原型不解压）</span>';
+      else if (f.kind === "zipdir") st = '<span class="tag t-info">zip</span> <span class="muted" style="font-size:12px">' + esc(f.note) + '（不解压正文）</span>';
       else if (f.kind === "scan") st = '<span class="tag t-bad">无法解析</span> <span class="muted" style="font-size:12px">扫描版，没有文字层，已跳过</span>';
       else if (f.kind === "dup") st = '<span class="tag t-gray">重复，已跳过</span> <span class="muted" style="font-size:12px">与「' + esc(f.dupOf) + '」内容相同</span>';
       else if (f.kind === "big") st = '<span class="tag t-bad">已拒绝</span> <span class="muted" style="font-size:12px">单个文件超过 30MB</span>';
-      else st = '<span class="tag t-bad">已拒绝</span> <span class="muted" style="font-size:12px">不是 PDF 或 zip</span>';
-      const name = f.kind === "zip" ? esc(f.name) + ' <span class="muted">（原型不解压）</span>' : esc(f.name);
+      else st = '<span class="tag t-bad">' + (f.note ? '无法读取' : '已跳过') + '</span> <span class="muted" style="font-size:12px">' + esc(f.note || (f.fromZip ? 'zip 内的非 PDF 文件' : '不是 PDF 或 zip')) + '</span>';
+      const name = f.kind === "zip" ? esc(f.name) + ' <span class="muted">（原型不解压）</span>' : (f.fromZip ? '<span class="muted">[' + esc(f.fromZip) + ']</span> ' : '') + esc(f.name);
       return "<tr><td>" + (i + 1) + "</td><td>" + name + "</td><td>" + fmtMB(f.size) + "</td><td>" + st + "</td></tr>";
     }).join("");
   }
-  const v = validPdfs().length, skipped = S.files.length - v - (hasZip() ? S.files.filter(f => f.kind === "zip").length : 0);
-  $("listSummary").textContent = S.files.length ? ("共 " + (S.mode === "big" ? 45 : S.files.length) + " 个文件，可分析 PDF " + (S.mode === "big" ? 45 : v) + " 篇" + (skipped > 0 ? "，跳过或拒绝 " + skipped + " 个" : "") + (hasZip() ? "，含 zip（原型不统计其中篇数）" : "")) : "还没有选择文件";
-  $("limitAlert").innerHTML = S.over ? '<div class="alert bad">本次最多 60 篇。当前清单共 61 篇，已拦截，不能开始分析。请重新选择不超过 60 篇的文件。</div>' : "";
+  const zips = S.files.filter(f => f.kind === "zip" || f.kind === "zipdir").length;
+  const v = validPdfs().length, skipped = S.files.length - v - zips;
+  $("listSummary").textContent = S.files.length ? ("共 " + (S.mode === "big" ? 45 : S.files.length - zips) + " 个文件" + (zips ? "（来自 " + zips + " 个 zip 及单独选择的文件）" : "") + "，可分析 PDF " + (S.mode === "big" ? 45 : v) + " 篇" + (skipped > 0 ? "，跳过或拒绝 " + skipped + " 个" : "") + (v > 10 ? "，将自动分 " + Math.ceil(v / 10) + " 批处理" : "")) : "还没有选择文件";
+  $("limitAlert").innerHTML = S.over ? '<div class="alert bad">本次最多 60 篇。当前清单共 ' + v + ' 篇，已拦截，不能开始分析。请重新选择不超过 60 篇的文件。</div>' : "";
   const est = estimate();
   $("estCost").textContent = S.over ? "—（超过 60 篇，不估算）" : (est ? "约 ¥" + est.toFixed(2) + "（" + estimateCount() + " 篇）" : "—");
 }
 
 function setFiles(list, mode){ S.files = list; S.mode = mode; S.over = false; renderFiles(); }
 
-function fromFileList(fl){
+/* v0.2：只读取 zip 的目录（文件名和大小），不解压、不读取 PDF 正文 */
+function decodeName(bytes, utf8Flag){
+  if (utf8Flag) return new TextDecoder("utf-8").decode(bytes);
+  try { return new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
+  catch (_) { try { return new TextDecoder("gbk").decode(bytes); } catch (e) { return new TextDecoder("utf-8").decode(bytes); } }
+}
+async function listZip(file){
+  const tailLen = Math.min(file.size, 65557);
+  const tail = new DataView(await file.slice(file.size - tailLen).arrayBuffer());
+  let eocd = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error("不是有效的 zip 文件，或文件已损坏");
+  const count = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOff = tail.getUint32(eocd + 16, true);
+  if (cdOff + cdSize > file.size) throw new Error("zip 目录损坏");
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const out = []; let p = 0;
+  for (let k = 0; k < count && p + 46 <= cd.byteLength; k++){
+    if (cd.getUint32(p, true) !== 0x02014b50) throw new Error("zip 目录损坏");
+    const flag = cd.getUint16(p + 8, true), usize = cd.getUint32(p + 24, true);
+    const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    const name = decodeName(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl), (flag & 0x800) !== 0);
+    out.push({path:name, size:usize});
+    p += 46 + nl + el + cl;
+  }
+  return out;
+}
+async function fromFileList(fl){
   const arr = Array.from(fl);
   if (!arr.length){ toast("没有选择文件。"); return; }
-  const list = arr.map(f => {
+  const list = [], seen = {};
+  const addPdf = (name, mb, zipName) => {
+    const key = name.split("/").pop() + "|" + mb.toFixed(4);
+    if (mb > 30) list.push({name, size:mb, kind:"big", fromZip:zipName});
+    else if (seen[key]) list.push({name, size:mb, kind:"dup", dupOf:seen[key], fromZip:zipName});
+    else { seen[key] = name; list.push({name, size:mb, kind:"pdf", fromZip:zipName}); }
+  };
+  for (const f of arr){
     const n = f.name, low = n.toLowerCase(), mb = f.size / 1048576;
-    let kind = "bad";
-    if (low.endsWith(".zip")) kind = "zip";
-    else if (low.endsWith(".pdf")) kind = mb > 30 ? "big" : "pdf";
-    return {name:n, size:mb, kind:kind};
-  });
+    if (low.endsWith(".zip")){
+      try {
+        const entries = await listZip(f);
+        const pdfs = entries.filter(e => {
+          const base = e.path.split("/").pop();
+          return !e.path.endsWith("/") && !e.path.startsWith("__MACOSX/") && !base.startsWith("._") && base !== ".DS_Store";
+        });
+        list.push({name:n, size:mb, kind:"zipdir", note:"已读取目录：" + pdfs.filter(e => e.path.toLowerCase().endsWith(".pdf")).length + " 篇 PDF"});
+        pdfs.forEach(e => {
+          if (e.path.toLowerCase().endsWith(".pdf")) addPdf(e.path, e.size / 1048576, n);
+          else list.push({name:e.path, size:e.size / 1048576, kind:"bad", fromZip:n});
+        });
+      } catch (err){
+        list.push({name:n, size:mb, kind:"bad", note:err.message});
+      }
+    } else if (low.endsWith(".pdf")) addPdf(n, mb, null);
+    else list.push({name:n, size:mb, kind:"bad"});
+  }
   setFiles(list, "real");
-  if (list.filter(f => f.kind === "pdf").length > 60){ S.over = true; renderFiles(); }
-  toast("已列出 " + list.length + " 个文件（只显示文件名和大小）。");
+  const nPdf = validPdfs().length;
+  if (nPdf > 60){ S.over = true; renderFiles(); }
+  toast("已列出真实文件清单：可分析 PDF " + nPdf + " 篇（只读文件名和大小，不读正文）。");
 }
 
 $("btnPick").addEventListener("click", () => $("fileInput").click());
@@ -502,7 +551,7 @@ function startRun(){
   S.rows = rows; S.batchCount = Math.ceil(rows.length / 10);
   S.skipped = S.files.filter(f => f.kind === "scan" || f.kind === "dup");
   S.single = rows.length === 1;
-  S.mockNote = (S.mode === "real" || S.mode === "big") ? "原型提示：结果页使用固定的示例数据，与所选文件内容无关。" : "";
+  S.mockNote = (S.mode === "real" || S.mode === "big") ? "原型提示：处理页列出的是你所选的真实文件名；结果页的缺口、选题、原句是固定示例，与文件内容无关。真实分析请运行 06-MVP。" : "";
   S.tokIn = 0; S.tokOut = 0; S.cost = 0; S.hasResult = false; S.synthTicks = 0; S.phase = "extract";
   $("pEst").textContent = "约 ¥" + estimate().toFixed(2);
   go("process"); renderProc();
