@@ -2,6 +2,7 @@
 
 清华 MEM「研究生 AI 开发实践」课程作业。工具面向工程管理硕士研究生：上传 PDF 或 zip 文献包后，它会抽取证据、找出研究缺口，再给出带证据的选题建议。每条证据都能点回 PDF 原句，并在原文中高亮。
 
+- **在线验收作业（导入自己的 ZIP 或 PDF）**：<https://shaoshuaig.github.io/2026210439-gap-mining-assistant/>。每次选择一个 ZIP，浏览器逐篇处理子目录中的 PDF，空文字页使用本机中英文 OCR，无需 API key。最多保留 200 篇，重复件和异常文件分别提示。
 - **在线体验交互原型**：<https://shaoshuaig.github.io/2026210439-gap-mining-assistant/05-原型/prototype.html>
 - **运行完整版 MVP**：需要在本机运行，并自备 API key，见下文。
 
