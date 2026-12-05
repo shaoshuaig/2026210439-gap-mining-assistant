@@ -39,6 +39,14 @@ function openaiClient(cfg, opts) {
   return new OpenAI(o);
 }
 
+function modelUsage(provider, response) {
+  const u = response.usage || {};
+  if (provider === 'claude') {
+    return { input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0 };
+  }
+  return { input: u.prompt_tokens || 0, output: u.completion_tokens || 0 };
+}
+
 // 一次原始调用，返回 { text, usage: {input, output} }
 // cfg.model 为本次调用的模型；effort 为 Claude 的 effort（抽取用 low，综合用 medium）
 async function rawCall(cfg, system, user, effort) {
@@ -52,12 +60,7 @@ async function rawCall(cfg, system, user, effort) {
       output_config: { effort: effort || 'medium' }
     });
     const text = (resp.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
-    const u = resp.usage || {};
-    return {
-      text,
-      stopReason: resp.stop_reason,
-      usage: { input: (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0), output: u.output_tokens || 0 }
-    };
+    return { text, stopReason: resp.stop_reason, usage: modelUsage(cfg.provider, resp) };
   }
   if (cfg.provider === 'openai') {
     const client = openaiClient(cfg);
@@ -68,8 +71,7 @@ async function rawCall(cfg, system, user, effort) {
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
     });
     const text = (resp.choices && resp.choices[0] && resp.choices[0].message && resp.choices[0].message.content) || '';
-    const u = resp.usage || {};
-    return { text, usage: { input: u.prompt_tokens || 0, output: u.completion_tokens || 0 } };
+    return { text, usage: modelUsage(cfg.provider, resp) };
   }
   throw new Error('未知的服务商');
 }
@@ -139,7 +141,7 @@ function friendlyError(e, cfg) {
 }
 
 // 设置页的连通性测试：抽取模型和综合模型各测一次（两者相同时只测一次）
-async function testConnection(cfgIn) {
+async function testConnection(cfgIn, onUsage) {
   const base = Object.assign({}, cfgIn);
   if (!base.apiKey) return { ok: false, message: '还没有填写 API key' };
   if (!base.extractModel || !base.synthModel) return { ok: false, message: '还没有填写抽取模型或综合模型' };
@@ -147,13 +149,15 @@ async function testConnection(cfgIn) {
   for (const model of models) {
     const cfg = Object.assign({}, base, { model });
     try {
+      let response;
       if (cfg.provider === 'claude') {
         const client = claudeClient(cfg, { timeout: 30000, maxRetries: 0 });
-        await client.messages.create({ model: cfg.model, max_tokens: 16, messages: [{ role: 'user', content: '请回复：好' }] });
+        response = await client.messages.create({ model: cfg.model, max_tokens: 16, messages: [{ role: 'user', content: '请回复：好' }] });
       } else {
         const client = openaiClient(cfg, { timeout: 30000, maxRetries: 0 });
-        await client.chat.completions.create({ model: cfg.model, max_completion_tokens: 16, messages: [{ role: 'user', content: '请回复：好' }] });
+        response = await client.chat.completions.create({ model: cfg.model, max_completion_tokens: 16, messages: [{ role: 'user', content: '请回复：好' }] });
       }
+      if (onUsage) onUsage(modelUsage(cfg.provider, response), model);
     } catch (e) {
       return { ok: false, message: friendlyError(e, cfg) };
     }

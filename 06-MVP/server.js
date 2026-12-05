@@ -109,13 +109,17 @@ app.post('/api/batches/:id/files', uploadHandler, async (req, res) => {
 
 // 用样例文献试一下：直接读取 ../ziliao/样例PDF（只读，不复制）
 app.post('/api/batches/sample', async (req, res) => {
+  let dir = SAMPLE_DIR;
   let names = [];
-  try { names = fs.readdirSync(SAMPLE_DIR).filter((n) => /\.pdf$/i.test(n)).sort(); } catch (_) {}
-  if (!names.length) return res.status(404).json({ error: '没有找到样例文献（应位于 ziliao/样例PDF/）' });
+  for (dir of [SAMPLE_DIR, path.resolve(__dirname, '..', 'showcase', 'pdf')]) {
+    try { names = fs.readdirSync(dir).filter(n => /\.pdf$/i.test(n)).sort(); } catch { names = []; }
+    if (names.length) break;
+  }
+  if (!names.length) return res.status(404).json({ error: '未找到样例 PDF，请选择自己的 PDF 或 ZIP。' });
   const b = pipeline.newBatch();
   b.isSample = true;
   for (const n of names) {
-    const p = path.join(SAMPLE_DIR, n);
+    const p = path.join(dir, n);
     await pipeline.addFile(b, { name: n, srcPath: p, size: fs.statSync(p).size });
   }
   res.json({ batch: pipeline.view(b), rejected: [] });
@@ -139,7 +143,7 @@ app.post('/api/batches/:id/start', async (req, res) => {
   if (err) return res.status(400).json({ error: err });
   const cfg = llm.activeConfig();
   if (cfg.provider !== 'mock') {
-    const t = await llm.testConnection(cfg);
+    const t = await llm.testConnection(cfg, (usage, model) => pipeline.addUsage(b, usage, model));
     if (!t.ok) return res.status(400).json({ error: `连通性测试未通过，未开始分析：${t.message}`, connectivity: false });
   }
   const r = pipeline.startBatch(b);

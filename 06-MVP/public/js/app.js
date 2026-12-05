@@ -114,7 +114,7 @@
       const r = await api('POST', '/api/batches/sample');
       state.batch = r.batch;
       renderUpload();
-      setMsg(upMsg, `已载入 ${r.batch.files.length} 篇样例文献（AI 与就业主题）。`, 'ok');
+      setMsg(upMsg, `已载入 ${r.batch.files.length} 篇样例文献。`, 'ok');
     } catch (e) { setMsg(upMsg, e.message, 'error'); }
   });
 

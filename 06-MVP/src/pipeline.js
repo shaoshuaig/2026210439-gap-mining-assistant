@@ -430,6 +430,6 @@ function view(b) {
 }
 
 module.exports = {
-  MAX_SIZE, CHUNK_SIZE, MSG_NO_DOCS, newBatch, getBatch, addFile, isPdfBuffer, startBatch, checkStart,
+  MAX_SIZE, CHUNK_SIZE, MSG_NO_DOCS, newBatch, getBatch, addUsage, addFile, isPdfBuffer, startBatch, checkStart,
   retryFile, retrySynth, setMark, view, filterSynth, STATUS_TEXT, hashOf, findDuplicate, countedFiles, verifyStats, cleanupUploads
 };

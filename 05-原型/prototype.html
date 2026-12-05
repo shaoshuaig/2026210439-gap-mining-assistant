@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI 缺口挖掘助手 · 交互原型 v0.1</title>
+<title>AI 缺口挖掘助手 · 交互原型 v0.2</title>
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --ink:#1f2328; --muted:#646b75; --line:#dde1e6;
@@ -96,7 +96,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="logo">AI 缺口挖掘助手<small>交互原型 v0.1</small></div>
+    <div class="logo">AI 缺口挖掘助手<small>交互原型 v0.2</small></div>
     <nav id="nav">
       <button data-go="upload" class="on">① 上传</button>
       <button data-go="process">② 处理</button>
@@ -111,17 +111,18 @@
 <!-- ================= 上传页 ================= -->
 <section class="page on" id="p-upload">
   <h1>上传文献</h1>
-  <p class="sub">支持 PDF 或 zip，一个任务最多 60 篇，系统按每批 10 篇自动分批。单个 PDF 不超过 30MB。</p>
+  <p class="sub">支持 PDF 或 zip，一次最多选择 200 篇；可分次添加，每 10 篇一组演示进度。单个 PDF 不超过 30MB。</p>
 
   <div class="card">
     <div class="drop" id="drop">
       <p style="margin:0 0 10px">把 PDF 或 zip 拖到这里，或</p>
       <div class="row" style="justify-content:center">
         <button class="btn primary" id="btnPick">选择文件</button>
-        <button class="btn" id="btnSample">用样例文献试一下（10 篇）</button>
+        <button class="btn" id="clearFiles" disabled>清空清单</button>
+        <button class="btn" id="btnSample">体验 120 篇样例清单</button>
       </div>
       <input type="file" id="fileInput" multiple accept=".pdf,.zip" style="display:none">
-      <p class="muted" style="margin:10px 0 0;font-size:12px">原型只列出文件名和大小，不读取正文；选择 zip 只显示 zip 文件名。</p>
+      <p class="muted" style="margin:10px 0 0;font-size:12px">选 ZIP 可查看子目录内的 PDF。这里核对清单、模拟流程；要从论文正文找选题，请打开上方的真实分析入口。</p>
     </div>
   </div>
 
@@ -138,7 +139,7 @@
       </table>
     </div>
     <div class="row" style="justify-content:space-between;margin-top:14px">
-      <div>预估费用：<b id="estCost">—</b> <span class="muted" style="font-size:12px">（界面估算，以服务商账单为准）</span></div>
+      <div>预估费用：<b id="estCost">—</b> <span class="muted" style="font-size:12px">（模拟费用，原型不扣费）</span></div>
       <button class="btn primary" id="btnStart">开始分析</button>
     </div>
   </div>
@@ -148,7 +149,7 @@
     <div class="row">
       <button class="btn small" id="demoOne">只上传 1 篇（看单篇提示）</button>
       <button class="btn small" id="demoBig">上传 45 篇（预估超过 ¥10，看二次确认）</button>
-      <button class="btn small" id="demoOver">追加到 61 篇（看超限拦截）</button>
+      <button class="btn small" id="demoOver">追加到 201 篇（看超限拦截）</button>
     </div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">扫描版「无法解析」和「重复，已跳过」在「用样例文献试一下」里可以看到；单篇失败与重试在处理页可以看到。</p>
   </div>
@@ -157,7 +158,7 @@
 <!-- ================= 处理页 ================= -->
 <section class="page" id="p-process">
   <h1>处理中</h1>
-  <p class="sub">PDF 在上传时已解析，这里从「排队」开始。每批 10 篇，批与批依次处理，批内同时处理 4 篇。</p>
+  <p class="sub">这里模拟排队、抽取和核验，不读取文献正文。每批 10 篇，批与批依次处理，批内同时处理 4 篇。</p>
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div><b id="batchInfo">第 1/1 批</b> <span class="muted" id="phaseInfo">等待开始</span></div>
@@ -260,6 +261,7 @@
 <div id="mask"><div id="modal" role="dialog"><h2 id="mTitle"></h2><div id="mBody"></div><div class="acts" id="mActs"></div></div></div>
 <div id="toast"></div>
 
+<script src="../showcase/vendor/fflate.js"></script>
 <script>
 "use strict";
 /* ================== 示例数据（全部为「示例」，非真实文献内容） ================== */
@@ -381,50 +383,83 @@ document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click"
 
 /* ================== 上传页 ================== */
 function validPdfs(){ return S.files.filter(f => f.kind === "pdf"); }
-function hasZip(){ return S.files.some(f => f.kind === "zip"); }
-function estimateCount(){ return S.mode === "big" ? 45 : validPdfs().length + (hasZip() ? PAPERS.length : 0); }
+const MAX_PAPERS = 200;
+function estimateCount(){ return validPdfs().length; }
 function estimate(){ const n = estimateCount(); return n ? n * PER_PAPER_COST + SYNTH_COST : 0; }
 
 function renderFiles(){
   const tb = $("fileRows");
+  $("clearFiles").disabled = !S.files.length;
   if (!S.files.length){ tb.innerHTML = '<tr><td colspan="4" class="muted">暂无文件</td></tr>'; }
   else {
-    tb.innerHTML = S.files.map((f, i) => {
+    tb.innerHTML = S.files.slice(0, MAX_PAPERS + 1).map((f, i) => {
       let st;
       if (f.kind === "pdf") st = f.paper ? '<span class="tag t-ok">可解析（示例）</span>' : '<span class="tag t-info">已选择</span> <span class="muted" style="font-size:12px">原型不解析正文</span>';
-      else if (f.kind === "zip") st = '<span class="tag t-info">zip</span> <span class="muted" style="font-size:12px">（原型不解压）</span>';
       else if (f.kind === "scan") st = '<span class="tag t-bad">无法解析</span> <span class="muted" style="font-size:12px">扫描版，没有文字层，已跳过</span>';
       else if (f.kind === "dup") st = '<span class="tag t-gray">重复，已跳过</span> <span class="muted" style="font-size:12px">与「' + esc(f.dupOf) + '」内容相同</span>';
       else if (f.kind === "big") st = '<span class="tag t-bad">已拒绝</span> <span class="muted" style="font-size:12px">单个文件超过 30MB</span>';
       else st = '<span class="tag t-bad">已拒绝</span> <span class="muted" style="font-size:12px">不是 PDF 或 zip</span>';
-      const name = f.kind === "zip" ? esc(f.name) + ' <span class="muted">（原型不解压）</span>' : esc(f.name);
+      if (f.note) st = '<span class="tag t-bad">已跳过</span> ' + esc(f.note);
+      const name = esc(f.name);
       return "<tr><td>" + (i + 1) + "</td><td>" + name + "</td><td>" + fmtMB(f.size) + "</td><td>" + st + "</td></tr>";
     }).join("");
   }
-  const v = validPdfs().length, skipped = S.files.length - v - (hasZip() ? S.files.filter(f => f.kind === "zip").length : 0);
-  $("listSummary").textContent = S.files.length ? ("共 " + (S.mode === "big" ? 45 : S.files.length) + " 个文件，可分析 PDF " + (S.mode === "big" ? 45 : v) + " 篇" + (skipped > 0 ? "，跳过或拒绝 " + skipped + " 个" : "") + (hasZip() ? "，含 zip（原型不统计其中篇数）" : "")) : "还没有选择文件";
-  $("limitAlert").innerHTML = S.over ? '<div class="alert bad">本次最多 60 篇。当前清单共 61 篇，已拦截，不能开始分析。请重新选择不超过 60 篇的文件。</div>' : "";
-  const est = estimate();
-  $("estCost").textContent = S.over ? "—（超过 60 篇，不估算）" : (est ? "约 ¥" + est.toFixed(2) + "（" + estimateCount() + " 篇）" : "—");
+  const count = validPdfs().length;
+  const skipped = S.files.length - count;
+  $("listSummary").textContent = S.files.length ? "清单 " + S.files.length + " 项 · 可演示 PDF " + count + " 篇" + (skipped ? " · 跳过 " + skipped + " 项" : "") : "还没有选择文件";
+  $("limitAlert").textContent = S.over ? "本次最多 200 篇，已选择 " + count + " 篇。请清空后重新选择，清单最多预览 201 项。" : "";
+  $("btnStart").disabled = S.over || !count;
+  $("estCost").textContent = S.over || !count ? "—" : "约 ¥" + estimate().toFixed(2) + "（" + count + " 篇）";
 }
 
-function setFiles(list, mode){ S.files = list; S.mode = mode; S.over = false; renderFiles(); }
-
-function fromFileList(fl){
-  const arr = Array.from(fl);
-  if (!arr.length){ toast("没有选择文件。"); return; }
-  const list = arr.map(f => {
-    const n = f.name, low = n.toLowerCase(), mb = f.size / 1048576;
-    let kind = "bad";
-    if (low.endsWith(".zip")) kind = "zip";
-    else if (low.endsWith(".pdf")) kind = mb > 30 ? "big" : "pdf";
-    return {name:n, size:mb, kind:kind};
-  });
-  setFiles(list, "real");
-  if (list.filter(f => f.kind === "pdf").length > 60){ S.over = true; renderFiles(); }
-  toast("已列出 " + list.length + " 个文件（只显示文件名和大小）。");
+let selectionId = 0;
+function setFiles(list, mode){
+  selectionId++;
+  clearInterval(S.timer); S.timer = null; S.rows = []; S.hasResult = false; S.marks = {}; S.phase = "idle";
+  S.files = list; S.mode = mode; S.over = validPdfs().length > MAX_PAPERS; renderFiles();
+}
+function entry(name, bytes){ return { name, size: bytes / 1048576, kind: bytes > 30 * 1048576 ? "big" : "pdf" }; }
+function decodeName(name) {
+  if (/^[\x00-\x7f]*$/.test(name) || ![...name].every((c) => c.charCodeAt(0) <= 255)) return name;
+  const bytes = Uint8Array.from(name, (c) => c.charCodeAt(0));
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { /* 非 UTF-8 */ }
+  try { return new TextDecoder("gb18030").decode(bytes); } catch { return name; }
 }
 
+
+async function fromFileList(files){
+  const items = Array.from(files);
+  if (!items.length) return;
+  const id = ++selectionId;
+  const list = S.mode === "real" ? S.files.slice() : [];
+  $("btnStart").disabled = true;
+  $("clearFiles").disabled = false;
+  $("listSummary").textContent = "正在读取文件清单…";
+  for (const file of items){
+    if (id !== selectionId) return;
+    if (/\.pdf$/i.test(file.name)) list.push(entry(file.name, file.size));
+    else if (/\.zip$/i.test(file.name)){
+      try {
+        if (file.size > 300 * 1048576) throw new Error("ZIP 超过 300 MB");
+        const entries = [];
+        fflate.unzipSync(new Uint8Array(await file.arrayBuffer()), {filter(info){
+          const path = decodeName(info.name);
+          if (/\.pdf$/i.test(path) && !path.split("/").some(part => part.startsWith(".") || part === "__MACOSX"))
+            entries.push(entry(file.name + " / " + path, info.originalSize));
+          return false; // 只读 ZIP 目录，不解压 PDF 正文
+        }});
+        if (!entries.length) throw new Error("ZIP 中没有 PDF");
+        for (const item of entries) list.push(item);
+      } catch(e) {
+        const note = ["ZIP 超过 300 MB","ZIP 中没有 PDF"].includes(e.message) ? e.message : "ZIP 损坏或无法读取";
+        list.push({name:file.name,size:file.size / 1048576,kind:"bad",note});
+      }
+    } else list.push({name:file.name,size:file.size / 1048576,kind:"bad"});
+  }
+  if (id === selectionId) setFiles(list, "real");
+}
+
+$("clearFiles").addEventListener("click", () => setFiles([], "none"));
 $("btnPick").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", e => { fromFileList(e.target.files); e.target.value = ""; });
 const drop = $("drop");
@@ -436,9 +471,10 @@ function sampleList(){
   const l = PAPERS.map(p => ({name:p.file, size:p.size, kind:"pdf", paper:p.id}));
   l.splice(5, 0, {name:SAMPLE_EXTRA[0].file, size:SAMPLE_EXTRA[0].size, kind:"scan"});
   l.push({name:SAMPLE_EXTRA[1].file, size:SAMPLE_EXTRA[1].size, kind:"dup", dupOf:SAMPLE_EXTRA[1].dupOf});
+  while (l.length < 120) l.push({name:"教学样例_" + (l.length + 1) + ".pdf",size:1.2,kind:"pdf"});
   return l;
 }
-$("btnSample").addEventListener("click", () => { setFiles(sampleList(), "sample"); toast("已载入 10 篇样例文献（示例）：其中 1 篇扫描版、1 篇重复。"); });
+$("btnSample").addEventListener("click", () => { setFiles(sampleList(), "sample"); toast("已载入 120 篇样例文献（示例）：其中 1 篇扫描版、1 篇重复。"); });
 $("demoOne").addEventListener("click", () => { setFiles([{name:PAPERS[0].file, size:PAPERS[0].size, kind:"pdf", paper:"P1"}], "one"); toast("已载入 1 篇（示例）。开始分析后可看到单篇提示。"); });
 $("demoBig").addEventListener("click", () => {
   const l = [];
@@ -447,15 +483,15 @@ $("demoBig").addEventListener("click", () => {
 });
 $("demoOver").addEventListener("click", () => {
   const l = sampleList().filter(f => f.kind === "pdf");
-  for (let i = l.length + 1; i <= 61; i++) l.push({name:"追加文献_" + String(i).padStart(2, "0") + ".pdf", size:1.2, kind:"pdf", paper:"X"});
-  S.files = l; S.mode = "over"; S.over = true; renderFiles();
-  toast("追加后共 61 篇，超过上限，已拦截。");
+  for (let i = l.length + 1; i <= 201; i++) l.push({name:"追加文献_" + String(i).padStart(2, "0") + ".pdf", size:1.2, kind:"pdf", paper:"X"});
+  setFiles(l, "over");
+  toast("追加后共 201 篇，超过上限，已拦截。");
 });
 
 $("btnStart").addEventListener("click", () => {
   if (!S.files.length){ toast("请先选择文件，或点「用样例文献试一下」。"); return; }
-  if (S.over){ toast("本次最多 60 篇，当前已超出，不能开始。请重新选择。"); return; }
-  if (!validPdfs().length && !hasZip()){
+  if (S.over){ toast("本次最多 200 篇，当前已超出，不能开始。请重新选择。"); return; }
+  if (!validPdfs().length){
     modal("没有可分析的文献", "<p>清单中的文件都无法解析、重复或被拒绝，有效文献为 0 篇，因此不开始分析。</p>"); return;
   }
   const c = connectivity();
@@ -466,7 +502,7 @@ $("btnStart").addEventListener("click", () => {
   const est = estimate(), n = estimateCount();
   if (est > 10){
     modal("预估费用超过 ¥10，确认开始？",
-      "<p>本次共 <b>" + n + "</b> 篇，预估费用 <b>约 ¥" + est.toFixed(2) + "</b>（界面估算，以服务商账单为准）。</p><p class='muted'>取消则不开始分析。</p>",
+      "<p>本次共 <b>" + n + "</b> 篇，预估费用 <b>约 ¥" + est.toFixed(2) + "</b>（模拟费用，原型不扣费）。</p><p class='muted'>取消则不开始分析。</p>",
       [{label:"取消", fn:() => toast("已取消，未开始分析。")}, {label:"确认开始", primary:true, fn:startRun}]);
     return;
   }
@@ -490,14 +526,7 @@ $("btnSave").addEventListener("click", () => toast("已保存到本机（原型�
 /* ================== 处理页 ================== */
 function startRun(){
   clearInterval(S.timer);
-  let rows = [];
-  if (S.mode === "sample" || S.mode === "one" || S.mode === "big"){
-    if (S.mode === "big") rows = S.files.map(f => ({name:f.name, paper:null}));
-    else rows = S.files.filter(f => f.kind === "pdf").map(f => ({name:f.name, paper:f.paper}));
-  } else {
-    rows = validPdfs().map(f => ({name:f.name, paper:null}));
-    if (hasZip()) PAPERS.forEach(p => rows.push({name:"（zip 内·示例）" + p.file, paper:null}));
-  }
+  const rows = validPdfs().map(f => ({name:f.name, paper:paperById(f.paper) ? f.paper : null}));
   rows.forEach((r, i) => { r.batch = Math.floor(i / 10) + 1; r.st = "queue"; r.ticks = 0; r.fail = !!(r.paper && paperById(r.paper) && paperById(r.paper).failFirst); });
   S.rows = rows; S.batchCount = Math.ceil(rows.length / 10);
   S.skipped = S.files.filter(f => f.kind === "scan" || f.kind === "dup");
@@ -609,7 +638,7 @@ function typeExplain(t){ const x = GAP_TYPES.find(g => g[0] === t); return x ? x
 
 function renderResult(){
   const ids = donePaperIds(), v = verifyStats();
-  $("resSub").textContent = "有效文献 " + ids.length + " 篇" + (S.rows.some(r => r.st === "fail") ? "（1 篇失败未纳入，可回处理页重试）" : "") + (S.skipped && S.skipped.length ? "，跳过 " + S.skipped.length + " 篇" : "") + " · 实际用量 输入 " + S.tokIn.toLocaleString() + " / 输出 " + S.tokOut.toLocaleString() + " token · 界面估算费用 约 ¥" + S.cost.toFixed(2);
+  $("resSub").textContent = "模拟处理完成 " + S.rows.filter(r => r.st === "done").length + " 篇" + (S.rows.some(r => r.st === "fail") ? "（1 篇失败未纳入，可回处理页重试）" : "") + (S.skipped && S.skipped.length ? "，跳过 " + S.skipped.length + " 篇" : "") + " · 模拟用量 输入 " + S.tokIn.toLocaleString() + " / 输出 " + S.tokOut.toLocaleString() + " token · 界面估算费用 约 ¥" + S.cost.toFixed(2);
   $("resNotice").innerHTML = S.mockNote ? '<div class="alert warn">' + esc(S.mockNote) + "</div>" : "";
   $("verifyLine").innerHTML = "<b>校验通过率</b>：模型共给出 " + v.given + " 条原句，逐字校验通过 " + v.pass + " 条（" + v.pct + "%）；未通过的 " + (v.given - v.pass) + " 条已丢弃，不会出现在结果中。";
   const gaps = liveGaps(), topics = liveTopics();
