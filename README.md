@@ -4,9 +4,11 @@
 
 清华 MEM「研究生 AI 开发实践」课程作业。工具面向工程管理硕士研究生：上传 PDF 或 zip 文献包后，它会抽取证据、找出研究缺口，再给出带证据的选题建议。每条证据都能点回 PDF 原句，并在原文中高亮。
 
-- **在线验收作业（导入自己的 ZIP 或 PDF）**：<https://shaoshuaig.github.io/2026210439-gap-mining-assistant/>。每次选择一个 ZIP，浏览器逐篇处理子目录中的 PDF，空文字页使用本机中英文 OCR，无需 API key。最多保留 200 篇，重复件和异常文件分别提示。
-- **在线体验交互原型**：<https://shaoshuaig.github.io/2026210439-gap-mining-assistant/05-原型/prototype.html>
-- **运行完整版 MVP**：需要在本机运行，并自备 API key，见下文。
+## 课程实操入口
+
+**作者实操使用本分支的 Claude Code 本机 MVP v0.3。** 在本机启动服务后，打开[上传页](http://localhost:3000/#upload)，选择自己的 PDF 或 ZIP；分析完成后可以从选题打开引文，核对 PDF 原页，再导出笔记。助教可在自己的电脑上按[安装与运行说明](06-MVP/README.md)启动。真实模型分析需要自己的 API key，模拟模式可免费体验流程。
+
+另有 [Codex 网页演示](https://shaoshuaig.github.io/2026210439-gap-mining-assistant/)，可免安装试用。在浏览器中导入 ZIP 时，遇到没有文字层的页面，会逐页渲染并做中英文 OCR；整包扫描件耗时较长。GitHub Pages 的[第五阶段原型](https://shaoshuaig.github.io/2026210439-gap-mining-assistant/05-原型/prototype.html)也对应 main 分支；本分支的原型见 [05-原型/prototype.html](05-原型/prototype.html)。
 
 ## 目录（按讲义附录 A 的交付清单）
 
@@ -28,9 +30,10 @@
 ```bash
 cd 06-MVP
 npm install
-npm start                      # 打开 http://localhost:3000，在设置页填写 API key
-LLM_PROVIDER=mock npm start    # 没有 key 时，用模拟模型体验全部流程
+npm start
 ```
+
+无 API key 时，在上述目录改用 `LLM_PROVIDER=mock npm start` 启动。
 
 ## 当前状态（如实说明）
 
@@ -39,7 +42,7 @@ LLM_PROVIDER=mock npm start    # 没有 key 时，用模拟模型体验全部流
 
 - **v0.1**：独立测试 22/22 通过。用真实模型跑 10 篇，耗时 2 分 38 秒。
 - **v0.2**：zip 上传、自动分批和降低成本，独立测试全部通过。用真实模型跑 10 篇，耗时 79 秒，费用约 ¥0.51（v0.1 是 ¥17.97）。
-- **v0.3**：新增校验通过率、重复检测、存疑项导出规则等，开发完成，**尚未测试**。
-- `06-MVP/src/scan.cjs` 和 `scan.swift`（本机 OCR）是另一个并行会话加入的，不在已批准的计划内，未经测试，是否保留尚待决定。
-- 讲义要求的同学试用尚未进行，`05-原型/问题记录表.md` 目前是空表。
+- **v0.3 已测试。** 作者亲自试用本机上传页并确认可用。独立测试在本机模拟条件下覆盖 AC-26～32，包括校验通过率、重复检测和存疑项导出。Chrome 抽查 10 条引文，文件、页码和高亮均吻合。真实模型输出质量与本轮账单未复测。[独立测试记录](https://github.com/shaoshuaig/2026210439-gap-mining-assistant/blob/095171c01f03266ad909485b0344aec31615bfcb/06-MVP/测试报告.md) 中“实测结果”和“既有流程回归”对应本分支代码；“两项修复复测”属于 main 后续修订。
+- **本机 OCR。** macOS 用课堂 155 MB 资料包导入 58 篇，上传解析约 298 秒。该时间仅覆盖导入解析；扫描件的逐字识别准确率仍需与原页核对。
+- **阶段五已有真人试用记录。** [问题记录表](05-原型/问题记录表.md)记载了作者课堂展示、原型未解析正文、篇数限制、扫描件和 ZIP 清单等问题及复测。独立同学的反馈与复测仍待补充。
 - 样例文献 PDF 不在本仓库中，原因是版权，请自备。
