@@ -4,9 +4,10 @@
 
 | 想看什么 | 入口和操作 |
 |---|---|
-| **用自己的文献找选题** | [打开课程在线实作版](https://shaoshuaig.github.io/2026210439-gap-mining-assistant/)。选含 PDF 的 ZIP 或多选 PDF，最多 200 篇。浏览器本机处理，免登录、免模型费。可看原句、打开原页、导出选题笔记。 |
+| **课程实操（作者已试用）** | 使用 [Claude Code 分支的本机 MVP](https://github.com/shaoshuaig/2026210439-gap-mining-assistant/tree/claude-version/06-MVP)。按该分支说明在自己的电脑启动，再打开[本机上传页](http://localhost:3000/#upload)，导入 PDF 或 ZIP、分析并回看引文。 |
+| **免安装浏览器演示** | [打开浏览器演示](https://shaoshuaig.github.io/2026210439-gap-mining-assistant/)。选含 PDF 的 ZIP 或多选 PDF，最多 200 篇。浏览器本机处理，免登录、免模型费。可看原句、打开原页、导出选题笔记。 |
 | **在线体验交互原型（阶段五）** | [打开可点击原型](https://shaoshuaig.github.io/2026210439-gap-mining-assistant/05-原型/prototype.html)。可列出最多 200 篇自备 PDF，支持 ZIP 内子目录。处理、费用、结果卡用样例演示交互。 |
-| **运行模型版 MVP（阶段六）** | [运行说明](06-MVP/README.md)。Node 本机版支持模型抽取及跨篇综合，单次直接多选上限为 60 个文件，ZIP 内可超过 60 篇，内部每 10 篇一批。模拟模型可离线试流程，真实模型使用自己的 API key。 |
+| **本分支的模型版与测试材料** | [运行说明](06-MVP/README.md)。Node 本机版支持模型抽取及跨篇综合，单次直接多选上限为 60 个文件，ZIP 内可超过 60 篇，内部每 10 篇一批。模拟模型可离线试流程，真实模型使用自己的 API key。 |
 
 ## 按讲义检查六阶段
 
